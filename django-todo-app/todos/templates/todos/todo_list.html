@@ -1,0 +1,67 @@
+{% extends "todos/base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Your TODOs</h1>
+  <a href="{% url 'todo_add' %}" class="btn btn-primary btn-sm">+ New TODO</a>
+</div>
+
+{% if todos %}
+  <table class="table table-hover bg-white">
+    <thead>
+      <tr>
+        <th>Done</th>
+        <th>Title</th>
+        <th>Due date</th>
+        <th>Status</th>
+        <th style="width: 130px;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for todo in todos %}
+      <tr class="{% if todo.is_completed %}table-success{% endif %}">
+        <td>
+          <form method="post" action="{% url 'todo_toggle' todo.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-sm {% if todo.is_completed %}btn-success{% else %}btn-outline-secondary{% endif %}">
+              {% if todo.is_completed %}✓{% else %}○{% endif %}
+            </button>
+          </form>
+        </td>
+        <td>
+          <strong{% if todo.is_completed %} style="text-decoration: line-through;"{% endif %}>
+            {{ todo.title }}
+          </strong>
+          {% if todo.description %}
+            <div class="small text-muted">{{ todo.description }}</div>
+          {% endif %}
+        </td>
+        <td>
+          {% if todo.due_date %}
+            {{ todo.due_date }}
+          {% else %}
+            <span class="text-muted small">No due date</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if todo.is_completed %}
+            <span class="badge bg-success">Resolved</span>
+          {% else %}
+            <span class="badge bg-warning text-dark">Open</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'todo_edit' todo.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+          <a href="{% url 'todo_delete' todo.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <div class="alert alert-info">
+    You don’t have any TODOs yet. <a href="{% url 'todo_add' %}">Create one now</a>.
+  </div>
+{% endif %}
+
+{% endblock %}
