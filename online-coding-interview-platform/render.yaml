@@ -5,7 +5,7 @@ services:
     region: frankfurt # You can change this to ohio, oregon, singapore etc.
     plan: free
     dockerfilePath: Dockerfile
-    context: .
+    dockerContext: .
     envVars:
       - key: PORT
         value: 4000
