@@ -22,13 +22,13 @@ At a high level, the system looks like this:
 ```mermaid
 flowchart LR
     subgraph Browser
-        UI[React + CodeMirror\n Frontend]
-        VM[QuickJS - WASM\nCode Sandbox]
+        UI["React + CodeMirror<br/>Frontend"]
+        VM["QuickJS - WASM<br/>Code Sandbox"]
     end
 
     subgraph Server
-        API[Express REST API]
-        WSS[WebSocket Server]
+        API["Express<br/>REST API"]
+        WSS["WebSocket<br/>Server"]
     end
 
     UI <-->|code / logs / result| VM
