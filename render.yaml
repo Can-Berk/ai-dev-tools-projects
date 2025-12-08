@@ -1,6 +1,7 @@
 services:
   - type: web
     name: interview-platform
+    rootDir: online-coding-interview-platform
     env: docker
     region: frankfurt # You can change this to ohio, oregon, singapore etc.
     plan: free
