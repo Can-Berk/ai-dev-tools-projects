@@ -3,7 +3,7 @@
 
 <body>
     <script>
-        // Listen for messages from the parent
+        // Listen for messages from the parent window
         window.addEventListener("message", (event) => {
             const { code } = event.data || {};
             if (typeof code !== "string") return;
@@ -12,7 +12,7 @@
                 window.parent.postMessage({ type, payload }, "*");
             };
 
-            // Capture console.log
+            // Capture console.log output
             const logs = [];
             const originalLog = console.log;
             console.log = function (...args) {
@@ -21,8 +21,10 @@
             };
 
             try {
+                // Evaluate the JS code
                 // eslint-disable-next-line no-eval
                 const result = eval(code);
+
                 if (logs.length) {
                     send("RUN_LOGS", logs);
                 }
