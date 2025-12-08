@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: interview-platform
+    env: docker
+    region: frankfurt # You can change this to ohio, oregon, singapore etc.
+    plan: free
+    dockerfilePath: Dockerfile
+    context: .
+    envVars:
+      - key: PORT
+        value: 4000
