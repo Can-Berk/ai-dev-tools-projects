@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { runInQuickJSSandbox } from "./quickjsRunner";
 import CodeEditor from "./CodeEditor";
 
 // In dev, always connect WS to backend on :4000
@@ -19,7 +20,6 @@ export default function InterviewRoom({ sessionId, apiBase }) {
     const [error, setError] = useState("");
     const [wsError, setWsError] = useState("");
     const wsRef = useRef(null);
-    const iframeRef = useRef(null);
     const sendTimeoutRef = useRef(null);
 
     // Optional: fetch initial data via HTTP (fallback if WS is slow)
@@ -104,21 +104,35 @@ export default function InterviewRoom({ sessionId, apiBase }) {
         );
     };
 
-    // Code execution (JS only, in sandboxed iframe)
-    const runCode = () => {
+    const runCode = async () => {
         setLogs([]);
         setResult("");
         setError("");
 
         if (language !== "javascript") {
-            setError("Execution currently supported only for JavaScript.");
+            setError("Execution currently supported only for JavaScript (via QuickJS WASM).");
             return;
         }
 
-        const iframe = iframeRef.current;
-        if (!iframe) return;
+        try {
+            const { logs: l, result: r, error: e } = await runInQuickJSSandbox(code);
 
-        iframe.contentWindow.postMessage({ code }, "*");
+            if (l && l.length) {
+                setLogs(l);
+            }
+
+            if (e) {
+                setError(String(e));
+            } else if (r !== undefined) {
+                if (typeof r === "string") {
+                    setResult(r);
+                } else {
+                    setResult(JSON.stringify(r));
+                }
+            }
+        } catch (err) {
+            setError(String(err));
+        }
     };
 
     // Listen to messages from iframe
@@ -139,7 +153,6 @@ export default function InterviewRoom({ sessionId, apiBase }) {
                     break;
             }
         };
-        window.addEventListener("message", handler);
         return () => window.removeEventListener("message", handler);
     }, []);
 
@@ -195,7 +208,7 @@ export default function InterviewRoom({ sessionId, apiBase }) {
                                 <option value="java">Java (highlight only)</option>
                             </select>
                         </label>
-                        <button onClick={runCode}>Run (browser sandbox)</button>
+                        <button onClick={runCode}>Run (QuickJS WASM sandbox)</button>
                     </div>
                     <div style={{ flex: 1 }}>
                         <CodeEditor value={code} language={language} onChange={handleCodeChange} />
@@ -227,14 +240,6 @@ export default function InterviewRoom({ sessionId, apiBase }) {
                     </div>
                 </div>
             </div>
-
-            <iframe
-                ref={iframeRef}
-                title="sandbox"
-                src="/runner.html"
-                style={{ display: "none" }}
-                sandbox="allow-scripts"
-            />
         </div>
     );
 }

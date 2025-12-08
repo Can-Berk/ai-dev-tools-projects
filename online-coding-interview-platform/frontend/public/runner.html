@@ -3,37 +3,74 @@
 
 <body>
     <script>
-        // Listen for messages from the parent window
+        let wasmInstance;
+        let memory;
+        let runExport;
+
+        async function initWasm() {
+            if (wasmInstance) return;
+
+            const response = await fetch("/runner.wasm");
+            const result = await WebAssembly.instantiateStreaming(response, {
+                env: {
+                    // Example imports the WASM might use for logging:
+                    log: (ptr, len) => {
+                        const bytes = new Uint8Array(memory.buffer, ptr, len);
+                        const msg = new TextDecoder("utf-8").decode(bytes);
+                        logs.push(msg);
+                    },
+                },
+            });
+
+            wasmInstance = result.instance;
+            memory = wasmInstance.exports.memory;
+            runExport = wasmInstance.exports.run; // exported "run" function
+        }
+
+        const logs = [];
+
+        function writeStringToMemory(str) {
+            const encoder = new TextEncoder();
+            const bytes = encoder.encode(str);
+            const len = bytes.length;
+
+            // Very naive allocator: assume export "alloc" exists
+            const ptr = wasmInstance.exports.alloc(len);
+            const memBytes = new Uint8Array(memory.buffer, ptr, len);
+            memBytes.set(bytes);
+            return { ptr, len };
+        }
+
+        function send(type, payload) {
+            window.parent.postMessage({ type, payload }, "*");
+        }
+
+        async function handleCode(code) {
+            logs.length = 0;
+            try {
+                await initWasm();
+
+                const { ptr, len } = writeStringToMemory(code);
+
+                // Call WASM "run" with pointer + length
+                const resultCode = runExport(ptr, len); // e.g., return 0 for success, non-zero for error
+
+                // In a real implementation, you’d read result / error from memory as well.
+                // For now, we just send back logs and a generic result code.
+                if (logs.length) {
+                    send("RUN_LOGS", logs.slice());
+                }
+
+                send("RUN_RESULT", "WASM run completed with code " + resultCode);
+            } catch (err) {
+                send("RUN_ERROR", String(err));
+            }
+        }
+
         window.addEventListener("message", (event) => {
             const { code } = event.data || {};
             if (typeof code !== "string") return;
-
-            const send = (type, payload) => {
-                window.parent.postMessage({ type, payload }, "*");
-            };
-
-            // Capture console.log output
-            const logs = [];
-            const originalLog = console.log;
-            console.log = function (...args) {
-                logs.push(args.join(" "));
-                originalLog.apply(console, args);
-            };
-
-            try {
-                // Evaluate the JS code
-                // eslint-disable-next-line no-eval
-                const result = eval(code);
-
-                if (logs.length) {
-                    send("RUN_LOGS", logs);
-                }
-                send("RUN_RESULT", String(result));
-            } catch (err) {
-                send("RUN_ERROR", String(err));
-            } finally {
-                console.log = originalLog;
-            }
+            handleCode(code);
         });
     </script>
 </body>
