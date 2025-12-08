@@ -154,6 +154,14 @@ if (fs.existsSync(distPath)) {
 }
 
 const PORT = process.env.PORT || 4000;
-server.listen(PORT, () => {
-    console.log(`Server listening on http://localhost:${PORT}`);
-});
+
+// Only start the server if this file is run directly (node server.js)
+// When we run tests, we'll import the server without starting it.
+if (require.main === module) {
+    server.listen(PORT, () => {
+        console.log(`Server listening on http://localhost:${PORT}`);
+    });
+}
+
+module.exports = { app, server, wss };
+
