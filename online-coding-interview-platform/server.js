@@ -1,10 +1,10 @@
 const express = require("express");
 const http = require("http");
 const { WebSocketServer } = require("ws");
-const { v4: uuidv4 } = require("uuid");
 const cors = require("cors");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 
 const app = express();
 const server = http.createServer(app);
@@ -20,7 +20,7 @@ const rooms = {};
 
 // Create a new interview session
 app.post("/api/sessions", (req, res) => {
-    const id = uuidv4();
+    const id = crypto.randomUUID();
     rooms[id] = {
         code: "// Start coding here\n",
         language: "javascript",
