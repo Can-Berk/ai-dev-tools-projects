@@ -41,6 +41,7 @@ flowchart LR
 ```txt
 online-coding-interview-platform/
   Dockerfile                 # Multi-stage production build
+  render.yaml                # Render Blueprint configuration
   server.js                  # Express + WebSocket backend
   package.json               # Backend + test scripts
   jest.config.cjs            # Jest configuration
@@ -124,12 +125,32 @@ The application will be available at **http://localhost:4000**.
 
 ---
 
+## ☁️ Deployment on Render
+
+This project is configured for easy deployment on [Render](https://render.com/).
+
+### Steps to Deploy
+
+1.  **Move `render.yaml` to the Root**: Ensure the `render.yaml` file is in the root of your git repository.
+2.  **Connect to Render**:
+    *   Go to the [Render Dashboard](https://dashboard.render.com/).
+    *   Click **New +** -> **Blueprint**.
+    *   Connect your repository.
+3.  **Approve**: Render will detect the configuration and deploy your app automatically.
+
+The `render.yaml` handles:
+*   Setting the `rootDir` correctly.
+*   Building the Docker container using `npm ci --omit=dev`.
+*   Exposing the correct port (4000).
+
+---
+
 ## 🧱 Backend Overview (Express + WebSockets)
 
 ### REST API
 
 | Method | Path | Description |
-|Prefix|---|---|
+|---|---|---|
 | POST | `/api/sessions` | Create a new interview session |
 | GET | `/api/sessions/:id` | Get initialized session data |
 
@@ -176,3 +197,9 @@ The platform executes candidate code only in the browser, never on the server.
 - 🛡️ No network access
 - 🛡️ No access to the page’s real JS environment
 - 🛡️ Server never receives or executes code
+
+---
+
+## 📸 Demo
+
+![Coding Interview Platform Demo](example_coding_interview_app.png)
