@@ -4,13 +4,14 @@ A full-stack platform for conducting live, collaborative coding interviews.
 
 ## ✨ Features
 
-- 🔗 Create shareable coding interview sessions  
-- 🧑‍💻 Multiple participants editing the same code in real time  
-- 🔄 WebSocket-based live collaboration  
-- 🎨 Syntax highlighting for JavaScript, Python, and Java (CodeMirror 6)  
-- 🔒 Safe, **client-side-only** code execution using **QuickJS compiled to WebAssembly**  
-- 🧪 Automated integration tests for REST + WebSocket interactions  
+- 🔗 Create shareable coding interview sessions
+- 🧑‍💻 Multiple participants editing the same code in real time
+- 🔄 WebSocket-based live collaboration
+- 🎨 Syntax highlighting for JavaScript, Python, and Java (CodeMirror 6)
+- 🔒 Safe, **client-side-only** code execution using **QuickJS compiled to WebAssembly**
+- 🧪 Automated integration tests for REST + WebSocket interactions
 - 🛠 Dev workflow using `concurrently` (run backend + frontend with one command)
+- 🐳 Docker support for creating a production-ready container
 
 ---
 
@@ -20,24 +21,26 @@ At a high level, the system looks like this:
 
 ```mermaid
 flowchart LR
-  subgraph Browser
-    UI[React + CodeMirror\n(Frontend)]
-    VM[QuickJS (WASM)\nCode Sandbox]
-  end
+    subgraph Browser
+        UI[React + CodeMirror\n Frontend]
+        VM[QuickJS - WASM\nCode Sandbox]
+    end
 
-  subgraph Server
-    API[Express REST API]
-    WSS[WebSocket Server]
-  end
+    subgraph Server
+        API[Express REST API]
+        WSS[WebSocket Server]
+    end
 
-  UI <-- code / logs / result --> VM
-  UI <--> API
-  UI <--> WSS
+    UI <-->|code / logs / result| VM
+    UI <--> API
+    UI <--> WSS
+```
 
-# 📁 Project Structure
+## 📁 Project Structure
 
 ```txt
-interview_platform/
+online-coding-interview-platform/
+  Dockerfile                 # Multi-stage production build
   server.js                  # Express + WebSocket backend
   package.json               # Backend + test scripts
   jest.config.cjs            # Jest configuration
@@ -53,150 +56,123 @@ interview_platform/
       InterviewRoom.jsx      # Real-time editor + execution panel
       quickjsRunner.js       # QuickJS-WASM execution sandbox
       main.jsx
+```
 
+## 🚀 Getting Started
 
-🚀 Getting Started
-Install dependencies
+### Prerequisites
 
-From the project root:
+- Node.js (v18+ recommended)
+- npm
 
-npm install
+### Installation
 
+1. Navigate to the project directory:
+   ```bash
+   cd online-coding-interview-platform
+   ```
 
-Then install frontend dependencies:
+2. Install backend dependencies:
+   ```bash
+   npm install
+   ```
 
-cd frontend
-npm install
+3. Install frontend dependencies:
+   ```bash
+   cd frontend
+   npm install
+   cd ..
+   ```
 
-🧑‍💻 Development Mode (Frontend + Backend Together)
+### 🧑‍💻 Development Mode
 
-You can run both servers (backend + frontend) with one command, thanks to concurrently.
+You can run both servers (backend + frontend) with one command:
 
-From the project root:
-
+```bash
 npm run dev
-
+```
 
 This starts:
+- **Backend:** http://localhost:4000
+- **Frontend (Vite):** http://localhost:5173
 
-Backend on http://localhost:4000
+Open **http://localhost:5173** to start the app.
 
-Frontend (Vite) on http://localhost:5173
+### 🧪 Running Tests
 
-Open:
+Integration tests verify session creation and WebSocket message propagation.
 
-http://localhost:5173
-
-🧪 Running Tests
-
-Integration tests verify:
-
-Session creation via REST API
-
-WebSocket message propagation (client A → server → client B)
-
-To run tests:
-
+```bash
 npm test
+```
 
+### 🐳 Docker Build
 
-Expected output:
+To build and run the application using Docker:
 
-PASS tests/integration.test.js
-  Interview platform integration
-    ✓ creates a session and returns initial data
-    ✓ broadcasts code changes between clients
+1. **Build the image:**
+   ```bash
+   docker build -t interview-platform .
+   ```
 
-🧱 Backend Overview (Express + WebSockets)
+2. **Run the container:**
+   ```bash
+   docker run -p 4000:4000 interview-platform
+   ```
 
-The backend provides:
+The application will be available at **http://localhost:4000**.
 
-REST API
-Method	Path	Description
-POST	/api/sessions	Create a new interview session
-GET	/api/sessions/:id	Get initialized session data
-WebSocket API
+---
 
-Clients connect using:
+## 🧱 Backend Overview (Express + WebSockets)
 
-ws://localhost:4000/?roomId=SESSION_ID&username=NAME
+### REST API
 
+| Method | Path | Description |
+|Prefix|---|---|
+| POST | `/api/sessions` | Create a new interview session |
+| GET | `/api/sessions/:id` | Get initialized session data |
 
-Supported WS messages:
+### WebSocket API
 
-Type	Direction	Description
-INIT	Server → client	Initial code + language
-CODE_CHANGE	Client → server	User modified code
-CODE_UPDATE	Server → clients	Broadcast updated code
-LANGUAGE_CHANGE	Client → server	User changed language
-LANGUAGE_UPDATE	Server → clients	Broadcast updated language
+**URL:** `ws://localhost:4000/?roomId=SESSION_ID&username=NAME`
+
+**Messages:**
+
+| Type | Direction | Description |
+|---|---|---|
+| `INIT` | Server → Client | Initial code + language |
+| `CODE_CHANGE` | Client → Server | User modified code |
+| `CODE_UPDATE` | Server → Clients | Broadcast updated code |
+| `LANGUAGE_CHANGE` | Client → Server | User changed language |
+| `LANGUAGE_UPDATE` | Server → Clients | Broadcast updated language |
 
 Session state is maintained in-memory.
 
-🧩 Frontend Overview (React + CodeMirror + WebSockets)
+## 🧩 Frontend Overview (React + CodeMirror + WebSockets)
 
 The frontend uses:
+- **React** for UI layer
+- **CodeMirror 6** for syntax highlighting
+- **WebSockets** for real-time collaboration
+- **QuickJS (WASM)** for secure client-side code execution
 
-React for UI layer
-
-CodeMirror 6 for syntax highlighting
-
-WebSockets for real-time collaboration
-
-QuickJS (WASM) for secure client-side code execution
-
-🔒 Secure Code Execution with QuickJS WebAssembly
+### 🔒 Secure Code Execution with QuickJS WebAssembly
 
 The platform executes candidate code only in the browser, never on the server.
 
-We use:
+**Execution Flow:**
+1. User clicks **Run**.
+2. React calls `runInQuickJSSandbox(code)`.
+3. A QuickJS WebAssembly VM is loaded.
+4. A fresh VM context is created per execution.
+5. Custom `console.log` implementation captures logs.
+6. Candidate code runs inside QuickJS WASM.
+7. Result / logs / error are returned to React.
+8. VM is destroyed.
 
-quickjs-emscripten
-
-
-…a WebAssembly build of the QuickJS JavaScript engine.
-
-Execution flow:
-
-User clicks Run
-
-React calls:
-
-runInQuickJSSandbox(code)
-
-
-A QuickJS WebAssembly VM is loaded
-
-A fresh VM context is created per execution
-
-Custom console.log implementation captures logs
-
-Candidate code runs inside QuickJS WASM
-
-Result / logs / error are returned to React
-
-Why this is secure?
-
-No DOM access
-
-No network access
-
-No access to the page’s real JS environment
-
-VM is destroyed after every run
-
-Server never receives or executes code
-
-🖥 Production Build
-
-To build and serve the final app from the backend:
-
-cd frontend
-npm run build
-cd ..
-npm start
-
-
-The entire application is then available at:
-
-http://localhost:4000
+**Security:**
+- 🛡️ No DOM access
+- 🛡️ No network access
+- 🛡️ No access to the page’s real JS environment
+- 🛡️ Server never receives or executes code
