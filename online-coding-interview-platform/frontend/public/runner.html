@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+
+<body>
+    <script>
+        // Listen for messages from the parent
+        window.addEventListener("message", (event) => {
+            const { code } = event.data || {};
+            if (typeof code !== "string") return;
+
+            const send = (type, payload) => {
+                window.parent.postMessage({ type, payload }, "*");
+            };
+
+            // Capture console.log
+            const logs = [];
+            const originalLog = console.log;
+            console.log = function (...args) {
+                logs.push(args.join(" "));
+                originalLog.apply(console, args);
+            };
+
+            try {
+                // eslint-disable-next-line no-eval
+                const result = eval(code);
+                if (logs.length) {
+                    send("RUN_LOGS", logs);
+                }
+                send("RUN_RESULT", String(result));
+            } catch (err) {
+                send("RUN_ERROR", String(err));
+            } finally {
+                console.log = originalLog;
+            }
+        });
+    </script>
+</body>
+
+</html>
